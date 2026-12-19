@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Packet Runner: DDoS Defense Simulator</title>
+    
+    <!-- Carga de Phaser 3 desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.0/dist/phaser.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #030712;
+            color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #00f0ff;
+            margin: 0 0 5px 0;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #9ca3af;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        /* Contenedor principal del lienzo de Phaser */
+        #game-container {
+            border: 2px solid #00ff88;
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.25);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #050b14;
+        }
+
+        /* Contenedor del manual de instrucciones */
+        .instructions-container {
+            width: 100%;
+            max-width: 800px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .instructions-container h2 {
+            color: #00ff88;
+            font-size: 1.3rem;
+            margin-top: 0;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 10px;
+        }
+
+        .grid-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .grid-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #00f0ff;
+        }
+
+        .info-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 1rem;
+            color: #00f0ff;
+        }
+
+        .info-card ul {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .badge {
+            background: #312e81;
+            color: #a5b4fc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        .threat-list {
+            list-style: none;
+            padding: 0 !important;
+        }
+
+        .threat-list li {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            display: inline-block;
+/* Aseguramos que el contenedor del juego no se estire */
+    #game-container {
+        width: 800px;
+        height: 800px;
+        max-width: 100%;
+        margin: 0 auto;
+        border: 2px solid #00ff88;
+        box-shadow: 0 0 25px rgba(0, 255, 136, 0.25);
+        border-radius: 8px;
+        overflow: hidden;
+        background-color: #050b14;
+    }
+
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🛡️ Packet Runner: DDoS Defense</h1>
+    <div class="subtitle">Simulador de Inspección de Tráfico y Mitigación de Amenazas de Red</div>
+
+    <!-- Lienzo del juego Phaser -->
+    <div id="game-container"></div>
+
+    <!-- Sección de Instrucciones y Reglas -->
+    <div class="instructions-container">
+        <h2> Manual de Operaciones y Reglas del Juego</h2>
+
+        <div class="grid-info">
+            <!-- Tarjeta 1: Cómo Jugar -->
+            <div class="info-card">
+                <h3> Controles e Interacción</h3>
+                <ul>
+                    <li><b>Despliegue Drag & Drop:</b> Arrastra el nodo verde desde el panel inferior hacia el área de red <span class="badge">Phaser Input Drag</span>.</li>
+                    <li><b>Costo de Despliegue:</b> Cada Firewall cuesta <b>100 MB</b> de Ancho de Banda.</li>
+                    <li><b>Recompensas:</b> Destruir paquetes maliciosos recupera Ancho de Banda e incrementa la puntuación.</li>
+                    <li><b>Reinicio:</b> Si el servidor cae, presiona la tecla <span class="badge">ESPACIO</span> para reiniciar.</li>
+                </ul>
+            </div>
+
+            <!-- Tarjeta 2: Tipos de Ataque -->
+            <div class="info-card" style="border-left-color: #ff3355;">
+                <h3> Vectores de Ataque (Tráfico Malicioso)</h3>
+                <ul class="threat-list">
+                    <li>
+                        <span class="color-box" style="background-color: #ff3355;"></span>
+                        <b>Ping Flood:</b> Paquete estándar de velocidad media (Daño: 10%).
+                    </li>
+                    <li>
+                        <span class="color-box" style="background-color: #ffcc00;"></span>
+                        <b>SYN Flood:</b> Paquete de alta velocidad (Daño: 5%).
+                    </li>
+                    <li>
+                        <span class="color-box" style="background-color: #aa00ff;"></span>
+                        <b>Trojan Payload:</b> Paquete pesado y resistente (Daño: 25%, requiere 3 disparos).
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tarjeta 3: Justificación de Redes -->
+        <div class="info-card" style="margin-top: 15px; border-left-color: #00ff88;">
+            <h3> Conceptos de Redes Implementados</h3>
+            <ul>
+                <li><b>Filtrado de Paquetes:</b> Los nodos representan Firewalls dle capa de red bloqueando tráfico no deseado.</li>
+                <li><b>Gestión de Ancho de Banda:</b> Simula el consumo de recursos de procesamiento por regla de firewall activa.</li>
+                <li><b>Ciclo de Vida en Phaser:</b> Implementación del método <span class="badge">init()</span> para reinicio de estado y eventos <span class="badge">DRAG_START</span> / <span class="badge">DRAG_END</span>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Enlace al archivo JavaScript ofuscado en la misma carpeta -->
+    <script src="game.min.js"></script>
+
+</body>
+</html>
